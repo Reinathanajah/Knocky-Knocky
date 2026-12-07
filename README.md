@@ -26,6 +26,10 @@ Knocky-Knocky is a bare-metal Embedded C secret knock authentication controller 
 
 - KiCad 10 Schematic: [`hardware/KnockyKnocky.kicad_sch`](hardware/KnockyKnocky.kicad_sch)
 
+<div align="center">
+  <img src="hardware/CAD_SS.png" width="880" alt="Knocky-Knocky ATmega328P KiCad 10 Schematic" />
+</div>
+
 ## Build and Verification
 
 ```bash
