@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "filename": "KnockyKnocky.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "drawing": {
+      "default_line_thickness": 6.0
+    },
+    "legacy_lib_dir": "",
+    "legacy_lib_list": [],
+    "meta": {
+      "version": 1
+    },
+    "page_layout_descr_file": "${KIPRJMOD}/blank.kicad_wks"
+  }
+}

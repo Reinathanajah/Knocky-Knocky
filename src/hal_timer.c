@@ -10,11 +10,6 @@
 #define F_CPU 16000000UL
 #endif
 
-/*
- * Timer1 CTC 1 ms configuration at 16 MHz with prescaler 64 (>> 6):
- *   tick_hz = F_CPU >> 6 = 250,000 Hz
- *   1 ms compare match = (250,000 / 1000) - 1 = 249
- */
 #define TIMER1_OCR1A_1MS  ((uint16_t)(((F_CPU >> 6) / 1000UL) - 1UL))
 
 static volatile uint32_t g_millis = 0u;
@@ -45,7 +40,6 @@ void hal_timer_and_knock_init(void) {
     uint8_t sreg = SREG;
     cli();
 
-    /* Configure Timer1 in CTC mode (WGM12 = 1), prescaler 64 (CS11 | CS10) */
     TCCR1A = 0u;
     TCCR1B = 0u;
     TCNT1  = 0u;
@@ -53,7 +47,6 @@ void hal_timer_and_knock_init(void) {
     TCCR1B = (uint8_t)((1u << WGM12) | (1u << CS11) | (1u << CS10));
     TIMSK1 = (uint8_t)(1u << OCIE1A);
 
-    /* Configure PD2 (INT0) as input with internal pull-up, falling-edge trigger */
     DDRD  &= (uint8_t)~(1u << KNOCK_INPUT_BIT);
     PORTD |= (uint8_t)(1u << KNOCK_INPUT_BIT);
     EICRA  = (uint8_t)((EICRA & (uint8_t)~((1u << ISC01) | (1u << ISC00))) | (1u << ISC01));
@@ -104,4 +97,4 @@ void hal_actuators_clear_all(void) {
     PORTB &= (uint8_t)~ACTUATOR_ALL_MASK;
 }
 
-#endif /* __AVR__ */
+#endif

@@ -1,13 +1,6 @@
 #include "knock_fsm.h"
 #include "board_pins.h"
 
-/*
- * Two built-in secret knock patterns normalized to fixed-point Q8 (1.0 == 256 == 1 << 8):
- *   Pattern 1 ("Shave and a Haircut", adopted from RTOS SecretKnockPatternFsm):
- *     7 knocks, 6 intervals: {0.50, 0.25, 0.25, 0.50, 1.00, 0.25} << 8
- *   Pattern 2 ("Double-Tap Cadence"):
- *     5 knocks, 4 intervals: {0.50, 0.50, 1.00, 0.50} << 8
- */
 static const KnockPatternDef k_patterns[PATTERN_COUNT] = {
     {
         "Shave and a Haircut",
@@ -21,15 +14,12 @@ static const KnockPatternDef k_patterns[PATTERN_COUNT] = {
     }
 };
 
-/* ---------- Non-Blocking XOR Guard Helpers ---------- */
-
 SerialPatternToken knock_guard_serial_xor(uint8_t rx_byte) {
-    /* Ignore CR (0x0D) and LF (0x0A) immediately via XOR zero-compare */
+
     if (((uint8_t)(rx_byte ^ 0x0Du) == 0u) || ((uint8_t)(rx_byte ^ 0x0Au) == 0u)) {
         return SERIAL_PAT_IGNORE;
     }
 
-    /* Strict constant-time XOR checks against ASCII '1' (0x31) and '2' (0x32) */
     if ((uint8_t)(rx_byte ^ (uint8_t)'1') == 0u) {
         return SERIAL_PAT_1;
     }
@@ -50,8 +40,6 @@ static uint8_t fsm_verify_pattern_guard(const KnockFsmContext *ctx) {
     }
     return ((ctx->active_pattern == 1u) || (ctx->active_pattern == 2u)) ? 1u : 0u;
 }
-
-/* ---------- Bitwise Q8 Fixed-Point Pattern Matcher ---------- */
 
 uint8_t knock_match_pattern_q8(uint8_t pattern_id, const uint32_t *timestamps_ms, uint8_t knock_count) {
     if ((pattern_id < 1u) || (pattern_id > PATTERN_COUNT)) {
@@ -79,10 +67,6 @@ uint8_t knock_match_pattern_q8(uint8_t pattern_id, const uint32_t *timestamps_ms
         return 0u;
     }
 
-    /*
-     * Normalize each interval to Q8 using left shift (<< 8) and compare against
-     * target ratio with 25% tolerance computed via right shift (>> 2).
-     */
     for (uint8_t i = 0u; i < interval_count; i++) {
         uint32_t scaled_q8 = (raw_intervals[i] << Q8_SHIFT) / max_interval;
         uint16_t expected  = pat->q8_intervals[i];
@@ -97,8 +81,6 @@ uint8_t knock_match_pattern_q8(uint8_t pattern_id, const uint32_t *timestamps_ms
 
     return 1u;
 }
-
-/* ---------- Encapsulated State Subroutines ---------- */
 
 static void fsm_enter_idle(KnockFsmContext *ctx, uint32_t now_ms) {
     ctx->state            = KNOCK_STATE_IDLE;
@@ -189,7 +171,7 @@ static void fsm_subroutine_verify(KnockFsmContext *ctx, uint32_t now_ms) {
 
     uint8_t ok = knock_match_pattern_q8(ctx->active_pattern, ctx->timestamps_ms, ctx->knock_count);
     if (ok != 0u) {
-        /* Pattern verified: engage Green LED and Door Lock Actuator simultaneously */
+
         fsm_enter_feedback(
             ctx,
             (uint8_t)(LED_GREEN_MASK | ACTUATOR_LOCK_MASK),
@@ -199,7 +181,7 @@ static void fsm_subroutine_verify(KnockFsmContext *ctx, uint32_t now_ms) {
             now_ms
         );
     } else {
-        /* Pattern rejected: engage Red LED only */
+
         fsm_enter_feedback(
             ctx,
             LED_RED_MASK,
@@ -210,8 +192,6 @@ static void fsm_subroutine_verify(KnockFsmContext *ctx, uint32_t now_ms) {
         );
     }
 }
-
-/* ---------- Public FSM Event Dispatchers ---------- */
 
 void knock_fsm_init(KnockFsmContext *ctx, KnockIoOps io, uint32_t now_ms) {
     ctx->io = io;
@@ -247,7 +227,6 @@ void knock_fsm_on_knock(KnockFsmContext *ctx, uint32_t knock_ms) {
         ctx->knock_count++;
         ctx->last_activity_ms = knock_ms;
 
-        /* If maximum expected knocks for selected pattern is reached, verify immediately */
         if (fsm_verify_pattern_guard(ctx) != 0u) {
             uint8_t target = k_patterns[ctx->active_pattern - 1u].knock_count;
             if (ctx->knock_count >= target) {
@@ -262,10 +241,10 @@ void knock_fsm_tick(KnockFsmContext *ctx, uint32_t now_ms) {
     if (ctx->state == KNOCK_STATE_LISTENING) {
         if ((uint32_t)(now_ms - ctx->last_activity_ms) >= (uint32_t)KNOCK_TIMEOUT_MS) {
             if (ctx->knock_count < 2u) {
-                /* Timeout elapsed without a knock sequence */
+
                 ctx->timed_out_empty = 1u;
             } else {
-                /* Partial knock sequence timed out -> verify against active pattern */
+
                 ctx->timed_out_empty = 0u;
             }
             fsm_subroutine_verify(ctx, now_ms);

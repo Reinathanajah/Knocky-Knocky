@@ -22,10 +22,9 @@ Knocky-Knocky is a bare-metal Embedded C secret knock authentication controller 
 - Fixed-Point Bitwise Matching: Normalizes recorded knock intervals to Q8 (`<< 8`) and validates against a 25% tolerance window computed via right shift (`>> 2`) for tempo-invariant recognition of Pattern 1 (7 knocks) and Pattern 2 (5 knocks)
 - Actuators and Indicators (`src/board_pins.h`): Green LED (`PB0`/D8) and Door Lock Relay (`PB2`/D10) on `"Ketukan terverifikasi"`, Red LED (`PB1`/D9) on `"Salah Ketuk, wlee!!"` or `"Waktu habis"` before returning to `KNOCK_STATE_IDLE`
 
-## Hardware Schematic and Wokwi Simulation
+## Hardware Schematic
 
-- KiCad Schematic: [`hardware/KnockyKnocky.kicad_sch`](hardware/KnockyKnocky.kicad_sch) (concise circuit schematic only)
-- Wokwi Configuration: [`diagram.json`](diagram.json) and [`wokwi.toml`](wokwi.toml)
+- KiCad 10 Schematic: [`hardware/KnockyKnocky.kicad_sch`](hardware/KnockyKnocky.kicad_sch)
 
 ## Build and Verification
 

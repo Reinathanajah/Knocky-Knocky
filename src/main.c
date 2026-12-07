@@ -35,17 +35,14 @@ int main(void) {
         uint32_t knock_ts = 0u;
         uint32_t now = hal_millis();
 
-        /* Non-blocking UART RX poll with XOR guard */
         while (hal_uart_rx_pop(&rx_byte) != 0u) {
             knock_fsm_on_serial_byte(&fsm, rx_byte, now);
         }
 
-        /* Non-blocking debounced knock timestamp consumer */
         while (hal_knock_pop(&knock_ts) != 0u) {
             knock_fsm_on_knock(&fsm, knock_ts);
         }
 
-        /* Non-blocking Timer1 timeout and actuator hold tick */
         knock_fsm_tick(&fsm, hal_millis());
     }
 

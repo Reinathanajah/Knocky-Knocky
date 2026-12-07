@@ -54,16 +54,13 @@ static void test_pattern1_tempo_invariant_match(void) {
     knock_fsm_init(&ctx, mock_io(), 100u);
     assert(ctx.state == KNOCK_STATE_IDLE);
 
-    /* Reject bad input in IDLE */
     knock_fsm_on_serial_byte(&ctx, (uint8_t)'9', 110u);
     assert(ctx.state == KNOCK_STATE_IDLE);
 
-    /* Select Pattern 1 ('1') */
     knock_fsm_on_serial_byte(&ctx, (uint8_t)'1', 200u);
     assert(ctx.state == KNOCK_STATE_LISTENING);
     assert(strstr(g_last_uart, "Menerima Ketukan 1...") != NULL);
 
-    /* Pattern 1 intervals {0.50, 0.25, 0.25, 0.50, 1.00, 0.25} scaled to slow tempo (base=600ms) */
     const uint32_t knocks[7] = {300u, 600u, 750u, 900u, 1200u, 1800u, 1950u};
     for (uint8_t i = 0u; i < 7u; i++) {
         knock_fsm_on_knock(&ctx, knocks[i]);
@@ -72,7 +69,6 @@ static void test_pattern1_tempo_invariant_match(void) {
     assert(strstr(g_last_uart, "Ketukan terverifikasi") != NULL);
     assert(g_actuators == (LED_GREEN_MASK | ACTUATOR_LOCK_MASK));
 
-    /* Auto-return to IDLE after FEEDBACK_HOLD_MS (2048 ms) */
     knock_fsm_tick(&ctx, 1950u + FEEDBACK_HOLD_MS);
     assert(ctx.state == KNOCK_STATE_IDLE);
     assert(g_actuators == 0u);
@@ -83,12 +79,10 @@ static void test_pattern2_match_and_wrong_knock(void) {
     KnockFsmContext ctx;
     knock_fsm_init(&ctx, mock_io(), 0u);
 
-    /* Select Pattern 2 ('2') */
     knock_fsm_on_serial_byte(&ctx, (uint8_t)'2', 50u);
     assert(ctx.state == KNOCK_STATE_LISTENING);
     assert(strstr(g_last_uart, "Menerima Ketukan 2...") != NULL);
 
-    /* Valid Pattern 2 {0.50, 0.50, 1.00, 0.50} with slight human jitter (<25%) */
     const uint32_t good_knocks[5] = {100u, 310u, 500u, 900u, 1110u};
     for (uint8_t i = 0u; i < 5u; i++) {
         knock_fsm_on_knock(&ctx, good_knocks[i]);
@@ -96,11 +90,9 @@ static void test_pattern2_match_and_wrong_knock(void) {
     assert(strstr(g_last_uart, "Ketukan terverifikasi") != NULL);
     assert(g_actuators == (LED_GREEN_MASK | ACTUATOR_LOCK_MASK));
 
-    /* Reset to IDLE */
     knock_fsm_tick(&ctx, 1110u + FEEDBACK_HOLD_MS);
     assert(ctx.state == KNOCK_STATE_IDLE);
 
-    /* Wrong Pattern 2 cadence -> Red LED + "Salah Ketuk, wlee!!" */
     knock_fsm_on_serial_byte(&ctx, (uint8_t)'2', 5000u);
     const uint32_t bad_knocks[5] = {5100u, 5200u, 5300u, 5400u, 6400u};
     for (uint8_t i = 0u; i < 5u; i++) {
@@ -119,13 +111,11 @@ static void test_timeout_returns_to_idle(void) {
     knock_fsm_on_serial_byte(&ctx, (uint8_t)'1', 100u);
     assert(ctx.state == KNOCK_STATE_LISTENING);
 
-    /* Advance past KNOCK_TIMEOUT_MS (2048 ms) with zero knocks */
     knock_fsm_tick(&ctx, 100u + KNOCK_TIMEOUT_MS);
     assert(ctx.state == KNOCK_STATE_FEEDBACK);
     assert(strstr(g_last_uart, "Waktu habis") != NULL);
     assert(g_actuators == LED_RED_MASK);
 
-    /* Advance past FEEDBACK_HOLD_MS -> cleanly back to IDLE */
     knock_fsm_tick(&ctx, 100u + KNOCK_TIMEOUT_MS + FEEDBACK_HOLD_MS);
     assert(ctx.state == KNOCK_STATE_IDLE);
     assert(g_actuators == 0u);
