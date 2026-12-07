@@ -16,3 +16,5 @@ build/
 *.lck
 *.bck
 fp-info-cache
+
+*.kicad_prl
