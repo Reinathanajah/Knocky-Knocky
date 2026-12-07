@@ -1,0 +1,18 @@
+build/
+.pio/
+.vscode/
+*.o
+*.elf
+*.hex
+*.exe
+*.out
+
+# External CAD exports (keep only concise KiCad schematic tracked)
+*.cad
+*.CAD
+
+# KiCad temporary and backup files
+*-backups/
+*.lck
+*.bck
+fp-info-cache
